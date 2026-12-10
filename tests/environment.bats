@@ -72,6 +72,40 @@ setup() {
   [[ "$output" == *"mergify-cli 0.0.0-stub"* ]]
 }
 
+@test "environment: rejects a cached mergify that does not match the explicit pin" {
+  export BUILDKITE_PLUGIN_MERGIFY_CI_MERGIFY_CLI_VERSION="2026.11.19"
+  stub_command uv 1
+  stub_command mergify 0 "python -m mergify_cli, version 2026.5.29.2"
+
+  run bash hooks/environment
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"requested 2026.11.19"* ]]
+  [[ "$output" != *"Using cached version"* ]]
+}
+
+@test "environment: uses a cached mergify binary that matches the explicit pin" {
+  export BUILDKITE_PLUGIN_MERGIFY_CI_MERGIFY_CLI_VERSION="2026.11.19"
+  stub_command uv 1
+  stub_command mergify 0 "mergify 2026.11.19"
+
+  run bash hooks/environment
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Using cached version"* ]]
+}
+
+@test "environment: uses a cached Python CLI that matches the explicit pin" {
+  export BUILDKITE_PLUGIN_MERGIFY_CI_MERGIFY_CLI_VERSION="2026.5.29.2"
+  stub_command uv 1
+  stub_command mergify 0 "python -m mergify_cli, version 2026.5.29.2"
+
+  run bash hooks/environment
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Using cached version"* ]]
+}
+
 @test "environment: fails when the install fails and no cached mergify exists" {
   stub_command uv 1
   rm "${BATS_TEST_TMPDIR}/stubs/mergify"
